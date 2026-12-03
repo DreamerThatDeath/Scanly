@@ -4,6 +4,33 @@
   let stream = null, scanning = false, raf = 0, lastValue = '', toastTimer = 0, track = null, torchOn = false, installPrompt = null, scanLineAnimation = null, barcodeDetector = null;
   if ('BarcodeDetector' in window) { try { barcodeDetector = new BarcodeDetector({formats:['qr_code']}); } catch(e) {} }
   const historyKey = 'scanly-history-v1';
+  const redirectKey = 'scanly-auto-redirect-v1';
+  const languageKey = 'scanly-language-v1';
+  let autoRedirect = localStorage.getItem(redirectKey) !== 'false';
+  let language = localStorage.getItem(languageKey) === 'id' ? 'id' : 'en';
+  const translations = {
+    en: {history:'Scan history',install:'Install app',autoOn:'Auto-redirect: On',autoOff:'Auto-redirect: Off',language:'Language: English',eyebrow:'YOUR EVERYDAY QR TOOL',intro:'Web links, social profiles, payment QR codes and more. One quick scan is all it takes.',scanner:'SCANNER',liveScanner:'Live scanner',scanHint:'Position a QR code inside the frame',upload:'Upload image',privacy:'Camera processing happens on your device. Images are not uploaded.',scanResult:'SCAN RESULT',copy:'Copy',share:'Share',featureTitle:'Not just a normal scanner',featureText:'Scanly recognizes websites, Instagram, TikTok, contact details, Wi-Fi data, plain text and common payment QR formats.',yourDevice:'YOUR DEVICE',clearHistory:'Clear history',go:'Go to website',cameraOff:'Camera off',cameraActive:'Camera active',cameraStart:'Starting your camera…',cameraHelp:'Scanly starts automatically and keeps scanning while this page is open.',scanReady:'Hold steady. Scanning for a QR code…',position:'Position a QR code inside the frame',emptyHistory:'No scans yet. Your next scan will appear here.',paymentTitle:'Payment QR detected',paymentText:'Review the payment details in your trusted payment app. Scanly never initiates or confirms a payment.'},
+    id: {history:'Riwayat pemindaian',install:'Pasang aplikasi',autoOn:'Redirect otomatis: Aktif',autoOff:'Redirect otomatis: Mati',language:'Bahasa: Indonesia',eyebrow:'ALAT QR HARIANMU',intro:'Tautan web, profil sosial, QR pembayaran, dan lainnya. Cukup satu kali pemindaian.',scanner:'PEMINDAI',liveScanner:'Pemindai langsung',scanHint:'Posisikan kode QR di dalam bingkai',upload:'Unggah gambar',privacy:'Pemrosesan kamera dilakukan di perangkatmu. Gambar tidak diunggah.',scanResult:'HASIL PEMINDAIAN',copy:'Salin',share:'Bagikan',featureTitle:'Lebih dari pemindai biasa',featureText:'Scanly mengenali situs web, Instagram, TikTok, kontak, data Wi-Fi, teks biasa, dan format QR pembayaran umum.',yourDevice:'PERANGKATMU',clearHistory:'Hapus riwayat',go:'Buka situs',cameraOff:'Kamera mati',cameraActive:'Kamera aktif',cameraStart:'Menyalakan kamera…',cameraHelp:'Scanly berjalan otomatis dan terus memindai selama halaman ini terbuka.',scanReady:'Tahan posisi. Memindai kode QR…',position:'Posisikan kode QR di dalam bingkai',emptyHistory:'Belum ada pemindaian. Hasil berikutnya akan muncul di sini.',paymentTitle:'QR pembayaran terdeteksi',paymentText:'Periksa detail pembayaran melalui aplikasi pembayaran tepercaya. Scanly tidak memulai atau mengonfirmasi pembayaran.'}
+  };
+  const tr = key => translations[language][key] || translations.en[key] || key;
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    document.querySelectorAll('[data-i18n]').forEach(el => { const key=el.dataset.i18n; if(translations[language][key]) el.textContent=tr(key); });
+    $('languageLabel').textContent=tr('language');
+    $('autoRedirectLabel').textContent=autoRedirect?tr('autoOn'):tr('autoOff');
+    $('autoRedirectBtn').setAttribute('aria-pressed',String(autoRedirect));
+    $('autoRedirectSwitch').classList.toggle('is-on',autoRedirect);
+    $('goBtn').textContent=tr('go');
+    if (!$('video').classList.contains('active')) setCameraStatus(false,tr('cameraOff'));
+    else setCameraStatus(true,tr('cameraActive'));
+  }
+  function setAutoRedirect(value) {
+    autoRedirect=value; localStorage.setItem(redirectKey,String(value));
+    $('autoRedirectLabel').textContent=autoRedirect?tr('autoOn'):tr('autoOff');
+    $('autoRedirectBtn').setAttribute('aria-pressed',String(autoRedirect));
+    $('autoRedirectSwitch').classList.toggle('is-on',autoRedirect);
+    toast(language==='id'?(autoRedirect?'Redirect otomatis diaktifkan':'Redirect otomatis dinonaktifkan'):(autoRedirect?'Auto-redirect enabled':'Auto-redirect disabled'));
+  }
   const safeHistory = () => { try { return JSON.parse(localStorage.getItem(historyKey) || '[]'); } catch { return []; } };
   const saveHistory = item => { const list = safeHistory().filter(x => x.value !== item.value); list.unshift(item); localStorage.setItem(historyKey, JSON.stringify(list.slice(0,30))); };
   const toast = (message, duration=2500) => { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('toast').classList.remove('show'),duration); };
@@ -51,11 +78,15 @@
     $('resultSection').hidden=false; $('resultTitle').textContent=item.title; $('resultType').textContent=item.type;
     $('resultPreview').textContent=item.preview;
     $('paymentNote').hidden=!item.payment;
+    if(item.payment){$('paymentNote').querySelector('strong').textContent=tr('paymentTitle');$('paymentNote').querySelector('span').textContent=tr('paymentText');}
     $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(item.value);toast('Copied to clipboard');}catch{toast('Clipboard unavailable. Select and copy the result.');}};
     $('shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Scanly scan result',text:item.value});}catch(e){}}else{try{await navigator.clipboard.writeText(item.value);toast('Sharing unavailable. Result copied instead.');}catch{toast('Sharing is not supported on this device.');}}};
     saveHistory({value:item.value,type:item.type,title:item.title,time:Date.now()});
-    if(isUrl(item.value)) {
-      toast('Opening website…');
+    const goBtn=$('goBtn');
+    goBtn.hidden=!isUrl(item.value);
+    goBtn.onclick=()=>{ if(isUrl(item.value)) location.assign(item.value); };
+    if(isUrl(item.value) && autoRedirect) {
+      toast(language==='id'?'Membuka situs…':'Opening website…');
       location.assign(item.value);
       return;
     }
@@ -106,7 +137,7 @@
       stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
       track=stream.getVideoTracks()[0]; video.srcObject=stream; await video.play();
       video.classList.add('active');$('cameraPlaceholder').hidden=true;
-      scanning=true;setCameraStatus(true,'Camera active');$('scanHint').textContent='Hold steady. Scanning for a QR code…';
+      scanning=true;setCameraStatus(true,tr('cameraActive'));$('scanHint').textContent=tr('scanReady');
       const caps=track.getCapabilities?.(); if(caps?.torch){$('flashBtn').hidden=false;} else {$('flashBtn').hidden=true;}
       raf=requestAnimationFrame(loop);
     } catch(error) { stopCamera(); toast(error.name==='NotAllowedError'?'Allow camera access to scan QR codes.':'Could not start camera. Try uploading an image instead.'); }
@@ -116,9 +147,9 @@
     if(stream) stream.getTracks().forEach(t=>t.stop());
     stream=null;track=null;video.pause();video.srcObject=null;video.classList.remove('active');
     $('cameraPlaceholder').hidden=false;$('flashBtn').hidden=true;
-    setCameraStatus(false,'Camera off');$('scanHint').textContent='Position a QR code inside the frame';
+    setCameraStatus(false,tr('cameraOff'));$('scanHint').textContent=tr('scanHint');
   }
-  window.addEventListener('load', () => { startCamera(); }, {once:true});
+  window.addEventListener('load', () => { $('cameraPlaceholder').querySelector('strong').textContent=tr('cameraStart'); $('cameraPlaceholder').querySelector('span').textContent=tr('cameraHelp'); startCamera(); }, {once:true});
   $('flashBtn').addEventListener('click',async()=>{if(!track)return;try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('flashBtn').textContent=torchOn?'Turn flashlight off':'Flashlight';}catch{toast('Flashlight is not supported.');}});
   $('uploadBtn').addEventListener('click',()=>$('fileInput').click());
   $('fileInput').addEventListener('change',async e=>{
@@ -130,10 +161,13 @@
   });
   function renderHistory(){
     const list=safeHistory(),root=$('historyList');root.innerHTML='';
-    if(!list.length){root.innerHTML='<div class="history-empty">No scans yet. Your next scan will appear here.</div>';return;}
+    if(!list.length){root.innerHTML='';const empty=document.createElement('div');empty.className='history-empty';empty.textContent=tr('emptyHistory');root.append(empty);return;}
     list.forEach(item=>{const b=document.createElement('button');b.className='history-item';const strong=document.createElement('strong');strong.textContent=item.title+' · '+item.type;const span=document.createElement('span');span.textContent=item.value;const time=document.createElement('span');time.textContent=new Date(item.time).toLocaleString();b.append(strong,span,time);b.addEventListener('click',()=>{showResult(item.value);$('historyPanel').hidden=true;});root.append(b);});
   }
   const menuBtn=$('menuBtn'), menuPanel=$('menuPanel');
+  $('autoRedirectBtn').addEventListener('click',()=>setAutoRedirect(!autoRedirect));
+  $('languageBtn').addEventListener('click',()=>{language=language==='en'?'id':'en';localStorage.setItem(languageKey,language);applyLanguage();toast(language==='id'?'Bahasa diubah ke Indonesia':'Language changed to English');});
+  applyLanguage();
   const closeMenu=()=>{menuPanel.hidden=true;menuBtn.setAttribute('aria-expanded','false');};
   menuBtn.addEventListener('click',()=>{
     const opening=menuPanel.hidden;
