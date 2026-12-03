@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const video = $('video'), canvas = $('canvas'), ctx = canvas.getContext('2d', {willReadFrequently:true});
-  let stream = null, scanning = false, raf = 0, lastValue = '', toastTimer = 0, track = null, torchOn = false, installPrompt = null;
+  let stream = null, scanning = false, raf = 0, lastValue = '', toastTimer = 0, track = null, torchOn = false, installPrompt = null, scanLineAnimation = null;
   const historyKey = 'scanly-history-v1';
   const safeHistory = () => { try { return JSON.parse(localStorage.getItem(historyKey) || '[]'); } catch { return []; } };
   const saveHistory = item => { const list = safeHistory().filter(x => x.value !== item.value); list.unshift(item); localStorage.setItem(historyKey, JSON.stringify(list.slice(0,30))); };
@@ -64,6 +64,20 @@
     saveHistory({value:item.value,type:item.type,title:item.title,time:Date.now()});
     $('resultSection').scrollIntoView({behavior:'smooth',block:'nearest'});
   }
+  function startScanLineAnimation() {
+    const frame = document.querySelector('.scan-frame');
+    const line = document.querySelector('.scan-line');
+    if (!frame || !line || !scanning) return;
+    if (scanLineAnimation) scanLineAnimation.cancel();
+    const travel = Math.max(0, frame.clientHeight - line.offsetHeight - 8);
+    scanLineAnimation = line.animate(
+      [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${travel}px, 0)` }],
+      { duration: 1650, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }
+    );
+  }
+  window.addEventListener('resize', () => {
+    if (scanning) requestAnimationFrame(startScanLineAnimation);
+  });
   async function decodeImage(source) {
     const w=source.videoWidth||source.naturalWidth||source.width, h=source.videoHeight||source.naturalHeight||source.height;
     if(!w||!h) return null;
@@ -87,12 +101,15 @@
       track=stream.getVideoTracks()[0]; video.srcObject=stream; await video.play();
       video.classList.add('active');$('cameraPlaceholder').hidden=true;$('startBtn').hidden=true;$('stopBtn').hidden=false;
       scanning=true;setCameraStatus(true,'Camera active');$('scanHint').textContent='Hold steady. Scanning for a QR code…';
+      requestAnimationFrame(startScanLineAnimation);
       const caps=track.getCapabilities?.(); if(caps?.torch){$('flashBtn').hidden=false;} else {$('flashBtn').hidden=true;}
       raf=requestAnimationFrame(loop);
     } catch(error) { stopCamera(); toast(error.name==='NotAllowedError'?'Allow camera access to scan QR codes.':'Could not start camera. Try uploading an image instead.'); }
   }
   function stopCamera() {
     scanning=false;cancelAnimationFrame(raf);
+    if (scanLineAnimation) { scanLineAnimation.cancel(); scanLineAnimation = null; }
+    const scanLine = document.querySelector('.scan-line'); if (scanLine) scanLine.style.transform = 'translate3d(0,0,0)';
     if(stream) stream.getTracks().forEach(t=>t.stop());
     stream=null;track=null;video.pause();video.srcObject=null;video.classList.remove('active');
     $('cameraPlaceholder').hidden=false;$('startBtn').hidden=false;$('stopBtn').hidden=true;$('flashBtn').hidden=true;
