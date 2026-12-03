@@ -50,19 +50,15 @@
     const item=inspect(value);
     $('resultSection').hidden=false; $('resultTitle').textContent=item.title; $('resultType').textContent=item.type;
     $('resultPreview').textContent=item.preview;
-    $('resultWarning').hidden=!item.warning;
     $('paymentNote').hidden=!item.payment;
-    $('openBtn').hidden=!item.open;
-    $('openBtn').textContent=item.payment?'Open payment link':'Open link';
-    $('openBtn').onclick=()=> {
-      if(!item.open) return;
-      if(item.type==='EMAIL') location.href=item.value;
-      else if(item.type==='PHONE') location.href=item.value;
-      else window.open(item.value,'_blank','noopener,noreferrer');
-    };
     $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(item.value);toast('Copied to clipboard');}catch{toast('Clipboard unavailable. Select and copy the result.');}};
     $('shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Scanly scan result',text:item.value});}catch(e){}}else{try{await navigator.clipboard.writeText(item.value);toast('Sharing unavailable. Result copied instead.');}catch{toast('Sharing is not supported on this device.');}}};
     saveHistory({value:item.value,type:item.type,title:item.title,time:Date.now()});
+    if(isUrl(item.value)) {
+      toast('Opening website…');
+      location.assign(item.value);
+      return;
+    }
     $('resultSection').scrollIntoView({behavior:'smooth',block:'nearest'});
   }
   function startScanLineAnimation() {
@@ -109,7 +105,7 @@
       stopCamera();
       stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
       track=stream.getVideoTracks()[0]; video.srcObject=stream; await video.play();
-      video.classList.add('active');$('cameraPlaceholder').hidden=true;$('startBtn').hidden=true;$('stopBtn').hidden=false;
+      video.classList.add('active');$('cameraPlaceholder').hidden=true;
       scanning=true;setCameraStatus(true,'Camera active');$('scanHint').textContent='Hold steady. Scanning for a QR code…';
       const caps=track.getCapabilities?.(); if(caps?.torch){$('flashBtn').hidden=false;} else {$('flashBtn').hidden=true;}
       raf=requestAnimationFrame(loop);
@@ -119,12 +115,10 @@
     scanning=false;cancelAnimationFrame(raf);
     if(stream) stream.getTracks().forEach(t=>t.stop());
     stream=null;track=null;video.pause();video.srcObject=null;video.classList.remove('active');
-    $('cameraPlaceholder').hidden=false;$('startBtn').hidden=false;$('stopBtn').hidden=true;$('flashBtn').hidden=true;
+    $('cameraPlaceholder').hidden=false;$('flashBtn').hidden=true;
     setCameraStatus(false,'Camera off');$('scanHint').textContent='Position a QR code inside the frame';
   }
-  $('startBtn').addEventListener('click',startCamera);
   window.addEventListener('load', () => { startCamera(); }, {once:true});
-  $('stopBtn').addEventListener('click',stopCamera);
   $('flashBtn').addEventListener('click',async()=>{if(!track)return;try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('flashBtn').textContent=torchOn?'Turn flashlight off':'Flashlight';}catch{toast('Flashlight is not supported.');}});
   $('uploadBtn').addEventListener('click',()=>$('fileInput').click());
   $('fileInput').addEventListener('change',async e=>{
