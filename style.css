@@ -10,3 +10,6 @@
 
 /* Hamburger menu */
 .menu-wrap{position:relative}.menu-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}.menu-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:20;width:190px;padding:7px;border:1px solid var(--line);border-radius:15px;background:#151521;box-shadow:0 16px 40px #0008;display:flex;flex-direction:column;gap:4px}.menu-panel[hidden]{display:none}.menu-item{width:100%;display:flex;align-items:center;gap:11px;padding:12px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-size:12px;font-weight:600}.menu-item:hover{background:#ffffff0d}.menu-item svg{width:18px;height:18px;fill:none;stroke:#b9a5ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.menu-item[hidden]{display:none}
+
+/* Auto-redirect setting switch */
+.menu-setting{gap:9px}.menu-setting>span:first-of-type{flex:1}.menu-switch{width:31px;height:18px;border-radius:20px;background:#484858;padding:2px;display:inline-flex;align-items:center;transition:background .18s}.menu-switch i{width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s}.menu-switch.is-on{background:#7955ed}.menu-switch.is-on i{transform:translateX(13px)}.result-actions #goBtn[hidden]{display:none}
