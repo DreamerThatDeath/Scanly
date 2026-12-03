@@ -4,3 +4,6 @@
 @media(max-width:560px){.app-shell{width:min(100% - 24px,900px)}.topbar{height:66px}.intro{padding:44px 5px 26px}.intro h1{letter-spacing:-2px}.intro p{font-size:13px}.scanner-card,.result-card{padding:15px;border-radius:18px}.camera-stage{height:310px}.scanner-actions{flex-direction:column}.scanner-actions .btn{min-height:46px}.privacy-note{font-size:9px}.result-actions{flex-wrap:wrap}.result-actions .btn{min-width:28%}.quick-info{padding-top:22px}.status-pill{font-size:10px}.scanner-head h2{font-size:17px}}
 
 @keyframes scanLineFallback{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,var(--scan-distance),0)}}
+
+/* Centered feature statement */
+.quick-info{justify-content:center;text-align:center;padding:30px 4px 34px}.quick-info-content{width:100%;max-width:620px}.quick-info strong{display:block}.quick-info p{margin:7px auto 0}
