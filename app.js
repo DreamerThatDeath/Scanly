@@ -1,7 +1,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const video = $('video'), canvas = $('canvas'), ctx = canvas.getContext('2d', {willReadFrequently:true});
-  let stream = null, scanning = false, raf = 0, lastValue = '', toastTimer = 0, track = null, torchOn = false, installPrompt = null, scanLineAnimation = null;
+  let stream = null, scanning = false, raf = 0, lastValue = '', toastTimer = 0, track = null, torchOn = false, installPrompt = null, scanLineAnimation = null, barcodeDetector = null;
+  if ('BarcodeDetector' in window) { try { barcodeDetector = new BarcodeDetector({formats:['qr_code']}); } catch(e) {} }
   const historyKey = 'scanly-history-v1';
   const safeHistory = () => { try { return JSON.parse(localStorage.getItem(historyKey) || '[]'); } catch { return []; } };
   const saveHistory = item => { const list = safeHistory().filter(x => x.value !== item.value); list.unshift(item); localStorage.setItem(historyKey, JSON.stringify(list.slice(0,30))); };
@@ -85,16 +86,21 @@
   async function decodeImage(source) {
     const w=source.videoWidth||source.naturalWidth||source.width, h=source.videoHeight||source.naturalHeight||source.height;
     if(!w||!h) return null;
-    canvas.width=w;canvas.height=h;ctx.drawImage(source,0,0,w,h);
-    if('BarcodeDetector' in window) {
-      try { const detector=new BarcodeDetector({formats:['qr_code']}); const codes=await detector.detect(canvas); if(codes.length) return codes[0].rawValue; } catch(e) {}
+    if(barcodeDetector) {
+      try { const codes=await barcodeDetector.detect(source); if(codes.length) return codes[0].rawValue; } catch(e) {}
     }
-    if(window.jsQR) { const image=ctx.getImageData(0,0,w,h); const code=jsQR(image.data,w,h,{inversionAttempts:'attemptBoth'}); if(code) return code.data; }
+    if(window.jsQR) {
+      const scale=Math.min(1,960/Math.max(w,h)), sw=Math.max(1,Math.round(w*scale)), sh=Math.max(1,Math.round(h*scale));
+      canvas.width=sw;canvas.height=sh;ctx.drawImage(source,0,0,sw,sh);
+      const image=ctx.getImageData(0,0,sw,sh);
+      const code=jsQR(image.data,sw,sh,{inversionAttempts:'dontInvert'});
+      if(code) return code.data;
+    }
     return null;
   }
   async function loop() {
     if(!scanning||video.readyState<2) { if(scanning) raf=requestAnimationFrame(loop); return; }
-    try { const value=await decodeImage(video); if(value){showResult(value);toast('QR code detected');stopCamera();return;} } catch(e) {}
+    try { const value=await decodeImage(video); if(value && value!==lastValue){showResult(value);toast('QR code detected');} } catch(e) {}
     if(scanning) raf=requestAnimationFrame(loop);
   }
   async function startCamera() {
@@ -117,6 +123,7 @@
     setCameraStatus(false,'Camera off');$('scanHint').textContent='Position a QR code inside the frame';
   }
   $('startBtn').addEventListener('click',startCamera);
+  window.addEventListener('load', () => { startCamera(); }, {once:true});
   $('stopBtn').addEventListener('click',stopCamera);
   $('flashBtn').addEventListener('click',async()=>{if(!track)return;try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('flashBtn').textContent=torchOn?'Turn flashlight off':'Flashlight';}catch{toast('Flashlight is not supported.');}});
   $('uploadBtn').addEventListener('click',()=>$('fileInput').click());
