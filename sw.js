@@ -1,5 +1,5 @@
-const CACHE='scanly-shell-v7';
-const CORE=['./','./index.html','./style.css?v=7','./app.js?v=7','./manifest.webmanifest','./icons/icon.svg'];
+const CACHE='scanly-shell-v8';
+const CORE=['./','./index.html','./style.css?v=8','./app.js?v=8','./manifest.webmanifest','./icons/icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim();});
 self.addEventListener('fetch',event=>{
