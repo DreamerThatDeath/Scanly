@@ -133,12 +133,23 @@
     if(!list.length){root.innerHTML='<div class="history-empty">No scans yet. Your next scan will appear here.</div>';return;}
     list.forEach(item=>{const b=document.createElement('button');b.className='history-item';const strong=document.createElement('strong');strong.textContent=item.title+' · '+item.type;const span=document.createElement('span');span.textContent=item.value;const time=document.createElement('span');time.textContent=new Date(item.time).toLocaleString();b.append(strong,span,time);b.addEventListener('click',()=>{showResult(item.value);$('historyPanel').hidden=true;});root.append(b);});
   }
-  $('historyBtn').addEventListener('click',()=>{$('historyPanel').hidden=false;renderHistory();});
+  const menuBtn=$('menuBtn'), menuPanel=$('menuPanel');
+  const closeMenu=()=>{menuPanel.hidden=true;menuBtn.setAttribute('aria-expanded','false');};
+  menuBtn.addEventListener('click',()=>{
+    const opening=menuPanel.hidden;
+    menuPanel.hidden=!opening;
+    menuBtn.setAttribute('aria-expanded',String(opening));
+  });
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.menu-wrap')) closeMenu();
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+  $('historyBtn').addEventListener('click',()=>{closeMenu();$('historyPanel').hidden=false;renderHistory();});
   $('closeHistory').addEventListener('click',()=>$('historyPanel').hidden=true);
   $('historyPanel').addEventListener('click',e=>{if(e.target===$('historyPanel'))$('historyPanel').hidden=true;});
   $('clearHistory').addEventListener('click',()=>{localStorage.removeItem(historyKey);renderHistory();toast('Scan history cleared');});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false;});
-  $('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;});
+  $('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;closeMenu();});
   window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;toast('Scanly installed successfully');});
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
   if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone)$('installBtn').hidden=true;
