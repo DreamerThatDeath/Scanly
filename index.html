@@ -41,7 +41,7 @@
         <div class="result-top"><div><span class="section-kicker" data-i18n="scanResult">SCAN RESULT</span><h2 id="resultTitle">Found something</h2></div><span id="resultType" class="type-pill">LINK</span></div>
         <div id="resultPreview" class="result-preview"></div>
                 <div id="paymentNote" class="payment-note" hidden><strong>Payment QR detected</strong><span>Review the payment details in your trusted payment app. Scanly never initiates or confirms a payment.</span></div>
-        <div class="result-actions"><button id="goBtn" class="btn btn-primary" hidden>Go to website</button><button id="copyBtn" class="btn btn-secondary">Copy</button><button id="shareBtn" class="btn btn-secondary">Share</button></div>
+        <div class="result-actions"><button id="goBtn" class="btn btn-primary" hidden>Go to website</button><button id="copyBtn" class="btn btn-secondary" data-i18n="copy">Copy</button><button id="shareBtn" class="btn btn-secondary" data-i18n="share">Share</button></div>
       </section>
 
       <section class="quick-info"><div class="quick-info-content"><strong data-i18n="featureTitle">Not just a normal scanner</strong><p data-i18n="featureText">Scanly recognizes websites, Instagram, TikTok, contact details, Wi-Fi data, plain text and common payment QR formats.</p></div></section>
@@ -67,7 +67,7 @@
   </section>
 
   <div id="historyPanel" class="drawer-backdrop" hidden>
-    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="drawer-head"><div><span class="section-kicker" data-i18n="yourDevice">YOUR DEVICE</span><h2 id="historyTitle" data-i18n="history">Scan history</h2></div><button id="closeHistory" class="icon-btn" aria-label="Close history">×</button></div><div id="historyList" class="history-list"></div><button id="clearHistory" class="btn btn-quiet clear-history">Clear history</button></aside>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="drawer-head"><div><span class="section-kicker" data-i18n="yourDevice">YOUR DEVICE</span><h2 id="historyTitle" data-i18n="history">Scan history</h2></div><button id="closeHistory" class="icon-btn" aria-label="Close history">×</button></div><div id="historyList" class="history-list"></div><button id="clearHistory" class="btn btn-quiet clear-history" data-i18n="clearHistory">Clear history</button></aside>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
