@@ -21,6 +21,9 @@
     $('autoRedirectBtn').setAttribute('aria-pressed',String(autoRedirect));
     $('autoRedirectSwitch').classList.toggle('is-on',autoRedirect);
     $('goBtn').textContent=tr('go');
+    $('cameraPlaceholder').querySelector('strong').textContent=tr('cameraStart');
+    $('cameraPlaceholder').querySelector('span').textContent=tr('cameraHelp');
+    if (!$('paymentNote').hidden) { $('paymentNote').querySelector('strong').textContent=tr('paymentTitle'); $('paymentNote').querySelector('span').textContent=tr('paymentText'); }
     if (!$('video').classList.contains('active')) setCameraStatus(false,tr('cameraOff'));
     else setCameraStatus(true,tr('cameraActive'));
   }
@@ -75,7 +78,10 @@
     if(!value || value===lastValue) return;
     lastValue=value;
     const item=inspect(value);
-    $('resultSection').hidden=false; $('resultTitle').textContent=item.title; $('resultType').textContent=item.type;
+    $('resultSection').hidden=false;
+    const translatedTitles={ 'Website link':'Tautan situs web','Instagram link':'Tautan Instagram','TikTok link':'Tautan TikTok','QRIS payment code':'Kode pembayaran QRIS','Wi-Fi network details':'Detail jaringan Wi-Fi','Contact card':'Kartu kontak','Email address':'Alamat email','Phone number':'Nomor telepon','Text detected':'Teks terdeteksi' };
+    $('resultTitle').textContent=language==='id'?(translatedTitles[item.title]||item.title):item.title;
+    $('resultType').textContent=item.type;
     $('resultPreview').textContent=item.preview;
     $('paymentNote').hidden=!item.payment;
     if(item.payment){$('paymentNote').querySelector('strong').textContent=tr('paymentTitle');$('paymentNote').querySelector('span').textContent=tr('paymentText');}
@@ -149,7 +155,7 @@
     $('cameraPlaceholder').hidden=false;$('flashBtn').hidden=true;
     setCameraStatus(false,tr('cameraOff'));$('scanHint').textContent=tr('scanHint');
   }
-  window.addEventListener('load', () => { $('cameraPlaceholder').querySelector('strong').textContent=tr('cameraStart'); $('cameraPlaceholder').querySelector('span').textContent=tr('cameraHelp'); startCamera(); }, {once:true});
+  window.addEventListener('load', () => { startCamera(); }, {once:true});
   $('flashBtn').addEventListener('click',async()=>{if(!track)return;try{torchOn=!torchOn;await track.applyConstraints({advanced:[{torch:torchOn}]});$('flashBtn').textContent=torchOn?'Turn flashlight off':'Flashlight';}catch{toast('Flashlight is not supported.');}});
   $('uploadBtn').addEventListener('click',()=>$('fileInput').click());
   $('fileInput').addEventListener('change',async e=>{
