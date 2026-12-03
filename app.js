@@ -6,7 +6,7 @@
   const historyKey = 'scanly-history-v1';
   const safeHistory = () => { try { return JSON.parse(localStorage.getItem(historyKey) || '[]'); } catch { return []; } };
   const saveHistory = item => { const list = safeHistory().filter(x => x.value !== item.value); list.unshift(item); localStorage.setItem(historyKey, JSON.stringify(list.slice(0,30))); };
-  const toast = message => { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('toast').classList.remove('show'),2500); };
+  const toast = (message, duration=2500) => { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('toast').classList.remove('show'),duration); };
   const setCameraStatus = (active, text) => { $('cameraStatus').classList.toggle('active',active); $('cameraStatus').lastChild.textContent = ' ' + text; };
   const isUrl = value => /^https?:\/\//i.test(value.trim());
   const safeHost = value => { try { return new URL(value).hostname.toLowerCase(); } catch { return ''; } };
@@ -149,7 +149,17 @@
   $('historyPanel').addEventListener('click',e=>{if(e.target===$('historyPanel'))$('historyPanel').hidden=true;});
   $('clearHistory').addEventListener('click',()=>{localStorage.removeItem(historyKey);renderHistory();toast('Scan history cleared');});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false;});
-  $('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;closeMenu();});
+  $('installBtn').addEventListener('click',async()=>{
+    closeMenu();
+    if(installPrompt){
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt=null;
+      $('installBtn').hidden=true;
+      return;
+    }
+    toast('To install: open Scanly in Chrome, tap ⋮, then choose “Install app” or “Add to Home screen”.',6500);
+  });
   window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;toast('Scanly installed successfully');});
   if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
   if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone)$('installBtn').hidden=true;
